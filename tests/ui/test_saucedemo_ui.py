@@ -54,6 +54,21 @@ class TestSauceDemoUI:
         with allure.step("Проверка количества товаров на странице"):
             assert inventory_page.get_items_count() == 6
 
+    @allure.title("Переход на страницу конкретного товара и проверка его названия и цены")
+    def test_product_details_page(self, page):
+        login_page = LoginPage(page)
+        inventory_page = InventoryPage(page)
+
+        login_page.open()
+        login_page.login("standard_user", "secret_sauce")
+        inventory_page.open_item_details("Sauce Labs Backpack")
+
+        with allure.step("Проверка URL карточки товара, названия и стоимости"):
+            assert "/inventory-item.html" in inventory_page.get_current_url()
+            name, price = inventory_page.get_details_item_info()
+            assert name == "Sauce Labs Backpack"
+            assert price == 29.99
+
     @allure.title("Сортировка товаров по цене: от низкой к высокой (lohi)")
     def test_sort_items_by_price_low_to_high(self, page):
         login_page = LoginPage(page)
@@ -107,6 +122,28 @@ class TestSauceDemoUI:
 
         with allure.step("Проверка, что счетчик корзины исчез (равен 0)"):
             assert inventory_page.get_cart_badge_count() == 0
+
+    @allure.title("Проверка расчета суммы заказа с учетом налога при оформлении (Checkout)")
+    def test_checkout_total_price_calculation(self, page):
+        login_page = LoginPage(page)
+        inventory_page = InventoryPage(page)
+        checkout_page = CheckoutPage(page)
+
+        login_page.open()
+        login_page.login("standard_user", "secret_sauce")
+        # Добавляем два товара: $29.99 и $9.99
+        inventory_page.add_item_to_cart("sauce-labs-backpack")
+        inventory_page.add_item_to_cart("sauce-labs-bike-light")
+        inventory_page.open_cart()
+
+        checkout_page.start_checkout()
+        checkout_page.fill_customer_info("Kristina", "Kireeva", "344000")
+
+        with allure.step("Проверка суммы товаров ($39.98), налога 8% ($3.20) и итога ($43.18)"):
+            subtotal, tax, total = checkout_page.get_order_totals()
+            assert subtotal == 39.98
+            assert tax == round(subtotal * 0.08, 2)
+            assert total == round(subtotal + tax, 2)
 
     @allure.title("Полный сквозной сценарий (E2E): покупка товара и оформление заказа")
     def test_full_checkout_flow(self, page):

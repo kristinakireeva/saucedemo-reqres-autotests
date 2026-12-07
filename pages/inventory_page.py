@@ -15,6 +15,8 @@ class InventoryPage(BasePage):
         self.burger_menu_btn = page.locator("#react-burger-menu-btn")
         self.menu_wrap = page.locator(".bm-menu-wrap")
         self.logout_link = page.locator("[data-test='logout-sidebar-link']")
+        self.details_name = page.locator(".inventory_details_name")
+        self.details_price = page.locator(".inventory_details_price")
 
     def get_title_text(self) -> str:
         return self.page_title.inner_text()
@@ -33,6 +35,15 @@ class InventoryPage(BasePage):
     def get_all_item_prices(self) -> list[float]:
         raw_prices = self.item_prices.all_inner_texts()
         return [float(price.replace("$", "")) for price in raw_prices]
+
+    @allure.step("Открыть карточку товара '{product_name}'")
+    def open_item_details(self, product_name: str):
+        self.page.locator(".inventory_item_name", has_text=product_name).click()
+
+    def get_details_item_info(self) -> tuple[str, float]:
+        name = self.details_name.inner_text()
+        price = float(self.details_price.inner_text().replace("$", ""))
+        return name, price
 
     @allure.step("Добавить товар '{item_slug}' в корзину")
     def add_item_to_cart(self, item_slug: str):
@@ -55,7 +66,6 @@ class InventoryPage(BasePage):
     def logout(self):
         self.burger_menu_btn.wait_for(state="visible")
         self.burger_menu_btn.click()
-        # Если с первого клика панель не раскрылась при slow_mo, повторяем клик
         if self.menu_wrap.get_attribute("aria-hidden") == "true":
             self.burger_menu_btn.click()
         self.logout_link.wait_for(state="visible")
