@@ -4,3 +4,4 @@ pytest-playwright
 requests
 allure-pytest
 pydantic
+flake8
